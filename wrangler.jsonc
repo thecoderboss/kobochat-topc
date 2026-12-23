@@ -1,5 +1,5 @@
 {
-  "name": "kobochat-topc",
+  "name": "readerchat",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
