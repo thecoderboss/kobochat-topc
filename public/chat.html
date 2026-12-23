@@ -262,7 +262,7 @@
             var isMine = m.username === currentUser;
             html += '<div class="msg-row' + (isMine ? ' mine' : '') + '">' +
                       '<div class="bubble">' +
-                        '<div class="msg-meta">' + (isMine ? 'You' : escapeHtml(m.username)) + ' &middot; ' + formatTime(m.created_at) + '</div>' +
+                        '<div class="msg-meta">' + escapeHtml(m.username) + (isMine ? ' (You)' : '') + ' &middot; ' + formatTime(m.created_at) + '</div>' +
                         '<div>' + escapeHtml(m.body) + '</div>' +
                       '</div>' +
                     '</div>';
