@@ -32,7 +32,10 @@ app.use('/api/*', async (c, next) => {
   await next();
 });
 
-app.get('/api/me', (c) => c.json({ user: c.get('user') }));
+app.get('/api/me', (c) => {
+  c.header('Cache-Control', 'no-store');
+  return c.json({ user: c.get('user') });
+});
 
 // Sign In / Sign Up
 app.post('/api/login', async (c) => {
@@ -62,7 +65,7 @@ app.post('/api/login', async (c) => {
   await c.env.DB.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
     .bind(await hashText(rawToken), userId, Date.now() + 30 * 24 * 60 * 60 * 1000).run();
 
-  setCookie(c, 'auth_token', rawToken, { httpOnly: true, secure: true, sameSite: 'Lax', path: '/', maxAge: 2592000 });
+  setCookie(c, 'auth_token', rawToken, { httpOnly: true, sameSite: 'Lax', path: '/', maxAge: 2592000 });
   return c.redirect('/chat.html');
 });
 
