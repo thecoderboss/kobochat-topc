@@ -7,53 +7,51 @@
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <div class="app-wrap">
 
-    <!-- Compact Top Bar -->
-    <table class="top-bar">
-      <tr>
-        <td>
-          <span class="brand">Public Lounge</span>
-          <span id="whoami" style="font-size: 16px; margin-left: 8px;"></span>
-        </td>
-        <td style="text-align: right;">
-          <button type="button" onclick="toggleTheme()" id="theme-btn">Night</button>
-          <button type="button" onclick="loadMessages(true)">Refresh</button>
-          <form method="POST" action="/api/logout" style="display: inline; margin: 0;">
-            <button type="submit">Log Out</button>
-          </form>
-        </td>
-      </tr>
-    </table>
-
-    <!-- Nice Big Chat Space -->
-    <div id="chat-space" class="chat-space">
-      <p>Loading messages...</p>
+  <!-- Pinned Top Header -->
+  <div class="header">
+    <div class="header-inner">
+      <div class="header-cell">
+        <span class="room-title">General</span>
+        <span id="whoami" class="user-badge"></span>
+      </div>
+      <div class="header-cell" style="text-align: right;">
+        <button type="button" onclick="toggleTheme()" id="theme-btn">Night</button>
+        <button type="button" onclick="loadMessages(true)">Refresh</button>
+        <form method="POST" action="/api/logout" style="display: inline; margin: 0;">
+          <button type="submit">Log Out</button>
+        </form>
+      </div>
     </div>
+  </div>
 
-    <!-- Bottom Message Box -->
-    <div class="compose-bar">
+  <!-- Full-Screen Chat Space -->
+  <div id="chat-space" class="chat-container">
+    <p style="color: var(--muted);">Loading chat...</p>
+  </div>
+
+  <!-- Pinned Bottom Typing Bar -->
+  <div class="footer">
+    <div class="footer-inner">
       <form method="POST" action="/api/send" style="margin: 0;">
         <table class="compose-table">
           <tr>
-            <td style="width: 78%; padding-right: 8px;">
-              <input type="text" name="body" id="msg-input" placeholder="Write a message..." required maxlength="500" autocomplete="off" />
+            <td style="width: 80%; padding-right: 8px;">
+              <input type="text" name="body" id="msg-input" placeholder="Message General..." required maxlength="500" autocomplete="off" />
             </td>
-            <td style="width: 22%;">
-              <button type="submit" class="send-btn">Send</button>
+            <td style="width: 20%;">
+              <button type="submit" class="primary-btn">Send</button>
             </td>
           </tr>
         </table>
       </form>
     </div>
-
   </div>
 
   <script>
     var currentUser = '';
     var lastRenderedSignature = '';
 
-    // Apply saved Night/Day theme
     if (localStorage.getItem('theme') === 'dark') {
       document.body.className = 'dark';
       document.getElementById('theme-btn').textContent = 'Day';
@@ -79,7 +77,6 @@
       return h + ':' + (m < 10 ? '0' + m : m) + ' ' + ampm;
     }
 
-    // Check who is signed in first
     function init() {
       var xhr = new XMLHttpRequest();
       xhr.open('GET', '/api/me', true);
@@ -91,14 +88,13 @@
             return;
           }
           currentUser = data.user.username;
-          document.getElementById('whoami').textContent = '(' + currentUser + ')';
+          document.getElementById('whoami').textContent = '@' + currentUser;
           loadMessages(true);
         }
       };
       xhr.send();
     }
 
-    // Load messages and ONLY redraw the screen if something changed (prevents e-ink flicker!)
     function loadMessages(forceScroll) {
       var xhr = new XMLHttpRequest();
       xhr.open('GET', '/api/messages', true);
@@ -112,7 +108,7 @@
 
           var box = document.getElementById('chat-space');
           if (!list.length) {
-            box.innerHTML = '<p>No messages yet. Say hello below!</p>';
+            box.innerHTML = '<p style="color: var(--muted); text-align: center; margin-top: 40px;">No messages yet. Start the conversation below!</p>';
             return;
           }
 
@@ -120,11 +116,11 @@
           for (var i = 0; i < list.length; i++) {
             var m = list[i];
             var isMine = m.username === currentUser;
-            html += '<div class="msg' + (isMine ? ' mine' : '') + '">' +
-                      '<div class="msg-header">' + escapeHtml(m.username) +
-                        ' <span class="msg-time">&middot; ' + formatTime(m.created_at) + '</span>' +
+            html += '<div class="msg-row' + (isMine ? ' mine' : '') + '">' +
+                      '<div class="bubble">' +
+                        '<div class="msg-meta">' + (isMine ? 'You' : escapeHtml(m.username)) + ' &middot; ' + formatTime(m.created_at) + '</div>' +
+                        '<div>' + escapeHtml(m.body) + '</div>' +
                       '</div>' +
-                      '<div>' + escapeHtml(m.body) + '</div>' +
                     '</div>';
           }
           box.innerHTML = html;
