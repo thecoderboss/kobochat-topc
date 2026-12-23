@@ -1,5 +1,5 @@
 {
-  "name": "kobochat-topc",
+  "name": "readerchat",
   "private": true,
   "dependencies": {
     "hono": "^4.7.0"
