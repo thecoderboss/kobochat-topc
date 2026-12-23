@@ -87,7 +87,7 @@ html, body {
 }
 
 .header-inner {
-  max-width: 780px;
+  max-width: 960px;
   height: 100%;
   margin: 0 auto;
   padding: 0 16px;
@@ -112,9 +112,15 @@ html, body {
   margin-left: 6px;
 }
 
+/* Slightly more compact header buttons so all 5 fit on 1 line */
+.header button {
+  padding: 6px 11px;
+  font-size: 14px;
+}
+
 /* Full-Screen Scrollable Chat Space */
 .chat-container {
-  max-width: 780px;
+  max-width: 960px;
   margin: 0 auto;
   padding: 74px 16px 86px 16px;
   min-height: 100vh;
@@ -166,7 +172,7 @@ html, body {
 }
 
 .footer-inner {
-  max-width: 780px;
+  max-width: 960px;
   margin: 0 auto;
 }
 
