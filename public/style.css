@@ -1,0 +1,143 @@
+:root {
+  --bg: #ffffff;
+  --text: #000000;
+  --border: #000000;
+  --my-msg: #e3f2fd;     /* Soft pastel blue on Libra Colour, clean light grey on B&W Kobos */
+  --other-msg: #f5f5f5;  /* Soft neutral grey */
+  --btn-bg: #ffffff;
+  --accent-btn: #fff9c4; /* Soft pastel yellow Send button */
+}
+
+body.dark {
+  --bg: #121212;
+  --text: #f5f5f5;
+  --border: #e0e0e0;
+  --my-msg: #1e2a38;
+  --other-msg: #1e1e1e;
+  --btn-bg: #222222;
+  --accent-btn: #333018;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 19px;
+  line-height: 1.55;
+}
+
+/* Centered spacious container */
+.app-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 12px 14px;
+}
+
+/* Compact Top Bar */
+.top-bar {
+  width: 100%;
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+
+.top-bar td {
+  vertical-align: middle;
+}
+
+.brand {
+  font-size: 21px;
+  font-weight: bold;
+}
+
+/* Big Chat Space */
+.chat-space {
+  min-height: 68vh;
+  padding-bottom: 16px;
+}
+
+.msg {
+  border: 2px solid var(--border);
+  background: var(--other-msg);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  word-wrap: break-word;
+}
+
+.msg.mine {
+  background: var(--my-msg);
+  border-width: 2px;
+}
+
+.msg-header {
+  font-size: 15px;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.msg-time {
+  font-weight: normal;
+  opacity: 0.8;
+}
+
+/* Bottom Typing Bar */
+.compose-bar {
+  border-top: 2px solid var(--border);
+  padding-top: 12px;
+  margin-top: 8px;
+}
+
+.compose-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+input[type="text"],
+input[type="password"] {
+  width: 100%;
+  padding: 12px;
+  font-size: 19px;
+  font-family: inherit;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+button {
+  padding: 10px 14px;
+  font-size: 17px;
+  font-family: inherit;
+  font-weight: bold;
+  border: 2px solid var(--border);
+  background: var(--btn-bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+button.send-btn {
+  width: 100%;
+  padding: 12px 16px;
+  font-size: 19px;
+  background: var(--accent-btn);
+}
+
+/* Sign-In Card */
+.auth-box {
+  max-width: 460px;
+  margin: 40px auto;
+  border: 2px solid var(--border);
+  padding: 20px;
+}
+
+.error-banner {
+  border: 2px solid var(--border);
+  padding: 10px;
+  margin-bottom: 14px;
+  font-weight: bold;
+}
