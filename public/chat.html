@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReaderChat</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-wrap">
+
+    <!-- Compact Top Bar -->
+    <table class="top-bar">
+      <tr>
+        <td>
+          <span class="brand">Public Lounge</span>
+          <span id="whoami" style="font-size: 16px; margin-left: 8px;"></span>
+        </td>
+        <td style="text-align: right;">
+          <button type="button" onclick="toggleTheme()" id="theme-btn">Night</button>
+          <button type="button" onclick="loadMessages(true)">Refresh</button>
+          <form method="POST" action="/api/logout" style="display: inline; margin: 0;">
+            <button type="submit">Log Out</button>
+          </form>
+        </td>
+      </tr>
+    </table>
+
+    <!-- Nice Big Chat Space -->
+    <div id="chat-space" class="chat-space">
+      <p>Loading messages...</p>
+    </div>
+
+    <!-- Bottom Message Box -->
+    <div class="compose-bar">
+      <form method="POST" action="/api/send" style="margin: 0;">
+        <table class="compose-table">
+          <tr>
+            <td style="width: 78%; padding-right: 8px;">
+              <input type="text" name="body" id="msg-input" placeholder="Write a message..." required maxlength="500" autocomplete="off" />
+            </td>
+            <td style="width: 22%;">
+              <button type="submit" class="send-btn">Send</button>
+            </td>
+          </tr>
+        </table>
+      </form>
+    </div>
+
+  </div>
+
+  <script>
+    var currentUser = '';
+    var lastRenderedSignature = '';
+
+    // Apply saved Night/Day theme
+    if (localStorage.getItem('theme') === 'dark') {
+      document.body.className = 'dark';
+      document.getElementById('theme-btn').textContent = 'Day';
+    }
+
+    function toggleTheme() {
+      var isDark = document.body.className === 'dark';
+      document.body.className = isDark ? '' : 'dark';
+      localStorage.setItem('theme', isDark ? 'light' : 'dark');
+      document.getElementById('theme-btn').textContent = isDark ? 'Night' : 'Day';
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function formatTime(ms) {
+      var d = new Date(ms);
+      var h = d.getHours();
+      var m = d.getMinutes();
+      var ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return h + ':' + (m < 10 ? '0' + m : m) + ' ' + ampm;
+    }
+
+    // Check who is signed in first
+    function init() {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', '/api/me', true);
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+          var data = JSON.parse(xhr.responseText);
+          if (!data.user) {
+            window.location.replace('/');
+            return;
+          }
+          currentUser = data.user.username;
+          document.getElementById('whoami').textContent = '(' + currentUser + ')';
+          loadMessages(true);
+        }
+      };
+      xhr.send();
+    }
+
+    // Load messages and ONLY redraw the screen if something changed (prevents e-ink flicker!)
+    function loadMessages(forceScroll) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', '/api/messages', true);
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+          var list = JSON.parse(xhr.responseText);
+          var signature = list.length + ':' + (list.length ? list[list.length - 1].id : 'empty');
+
+          if (signature === lastRenderedSignature && !forceScroll) return;
+          lastRenderedSignature = signature;
+
+          var box = document.getElementById('chat-space');
+          if (!list.length) {
+            box.innerHTML = '<p>No messages yet. Say hello below!</p>';
+            return;
+          }
+
+          var html = '';
+          for (var i = 0; i < list.length; i++) {
+            var m = list[i];
+            var isMine = m.username === currentUser;
+            html += '<div class="msg' + (isMine ? ' mine' : '') + '">' +
+                      '<div class="msg-header">' + escapeHtml(m.username) +
+                        ' <span class="msg-time">&middot; ' + formatTime(m.created_at) + '</span>' +
+                      '</div>' +
+                      '<div>' + escapeHtml(m.body) + '</div>' +
+                    '</div>';
+          }
+          box.innerHTML = html;
+          window.scrollTo(0, document.body.scrollHeight);
+        }
+      };
+      xhr.send();
+    }
+
+    init();
+    setInterval(function() { loadMessages(false); }, 6000);
+  </script>
+</body>
+</html>
