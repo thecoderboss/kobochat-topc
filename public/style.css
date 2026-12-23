@@ -1,3 +1,40 @@
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible&family=JetBrains+Mono&family=Lexend&family=Literata&family=Merriweather&display=swap');
+
+/* Custom Bubble Tints (Pastel for Libra Colour, clean greyscale on B&W Kobos) */
+body.color-blue { --my-bubble: #dbeafe; }
+body.color-green { --my-bubble: #dcfce7; }
+body.color-pink { --my-bubble: #fce7f3; }
+body.color-yellow { --my-bubble: #fef9c3; }
+body.color-purple { --my-bubble: #f3e8ff; }
+
+body.dark.color-blue { --my-bubble: #1e3a5f; }
+body.dark.color-green { --my-bubble: #143d29; }
+body.dark.color-pink { --my-bubble: #4a1d35; }
+body.dark.color-yellow { --my-bubble: #423b16; }
+body.dark.color-purple { --my-bubble: #351e4d; }
+
+select {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 17px;
+  font-family: inherit;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.color-swatch {
+  display: inline-block;
+  padding: 8px 14px;
+  margin: 4px 6px 4px 0;
+  border-radius: 16px;
+  border: 2px solid var(--border);
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
 :root {
   --bg: #ffffff;
   --surface: #f4f4f6;
