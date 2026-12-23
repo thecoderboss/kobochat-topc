@@ -12,17 +12,22 @@ async function hashText(text: string, salt = '') {
   return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Auto-login middleware
+type Variables = { user: { id: string; username: string; is_admin: number } | null };
+
+// Replace your app.use('/api/*', ...) block with this:
 app.use('/api/*', async (c, next) => {
   const token = getCookie(c, 'auth_token');
   c.set('user', null);
   if (token) {
     const session = await c.env.DB.prepare(
-      `SELECT users.id, users.username FROM sessions
+      `SELECT users.id, users.username, users.is_admin, users.is_banned FROM sessions
        JOIN users ON sessions.user_id = users.id
        WHERE sessions.token_hash = ? AND sessions.expires_at > ?`
-    ).bind(await hashText(token), Date.now()).first<{ id: string; username: string }>();
-    if (session) c.set('user', session);
+    ).bind(await hashText(token), Date.now()).first<{ id: string; username: string; is_admin: number; is_banned: number }>();
+
+    if (session && !session.is_banned) {
+      c.set('user', { id: session.id, username: session.username, is_admin: session.is_admin });
+    }
   }
   await next();
 });
@@ -251,5 +256,46 @@ app.post('/api/send', async (c) => {
   }
   return c.redirect('/chat.html?room=' + encodeURIComponent(roomId));
 });
+
+// Admin: Delete any message
+app.post('/api/admin/delete-msg', async (c) => {
+  const user = c.get('user');
+  if (!user || !user.is_admin) return c.text('Forbidden', 403);
+  const form = await c.req.parseBody();
+  await c.env.DB.prepare('DELETE FROM messages WHERE id = ?').bind(String(form.msg_id || '')).run();
+  return c.redirect('/chat.html?room=' + encodeURIComponent(String(form.room_id || 'general')));
+});
+
+// Admin: Get list of all users
+app.get('/api/admin/users', async (c) => {
+  const user = c.get('user');
+  if (!user || !user.is_admin) return c.json({ error: 'Forbidden' }, 403);
+  const { results } = await c.env.DB.prepare('SELECT id, username, is_admin, is_banned FROM users ORDER BY username ASC').all();
+  return c.json(results || []);
+});
+
+// Admin: Ban/Unban or Promote/Demote a user
+app.post('/api/admin/action', async (c) => {
+  const user = c.get('user');
+  if (!user || !user.is_admin) return c.text('Forbidden', 403);
+  const form = await c.req.parseBody();
+  const targetId = String(form.user_id || '');
+  const action = String(form.action || '');
+
+  if (targetId === user.id) return c.redirect('/chat.html'); // Prevent banning/demoting yourself
+
+  if (action === 'ban') {
+    await c.env.DB.prepare('UPDATE users SET is_banned = 1 WHERE id = ?').bind(targetId).run();
+    await c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(targetId).run(); // Instant kick!
+  } else if (action === 'unban') {
+    await c.env.DB.prepare('UPDATE users SET is_banned = 0 WHERE id = ?').bind(targetId).run();
+  } else if (action === 'promote') {
+    await c.env.DB.prepare('UPDATE users SET is_admin = 1 WHERE id = ?').bind(targetId).run();
+  } else if (action === 'demote') {
+    await c.env.DB.prepare('UPDATE users SET is_admin = 0 WHERE id = ?').bind(targetId).run();
+  }
+  return c.redirect('/chat.html');
+});
+
 
 export default app;
