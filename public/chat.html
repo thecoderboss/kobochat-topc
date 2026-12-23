@@ -6,41 +6,15 @@
   <title>ReaderChat</title>
   <link rel="stylesheet" href="/style.css" />
   <style>
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0,0,0,0.55);
-      z-index: 50;
-      padding: 20px 14px;
-      overflow-y: auto;
-    }
-    .modal-card {
-      max-width: 500px;
-      margin: 24px auto;
-      background: var(--bg);
-      border: 2px solid var(--border);
-      border-radius: 20px;
-      padding: 20px;
-    }
-    .list-item {
-      padding: 10px 12px;
-      border: 1.5px solid var(--border);
-      border-radius: 14px;
-      margin-bottom: 8px;
-      background: var(--surface);
-      display: table;
-      width: 100%;
-    }
-    .list-item.active {
-      background: var(--my-bubble);
-      font-weight: bold;
-    }
+    .modal-backdrop { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); z-index: 50; padding: 20px 14px; overflow-y: auto; }
+    .modal-card { max-width: 500px; margin: 24px auto; background: var(--bg); border: 2px solid var(--border); border-radius: 20px; padding: 20px; }
+    .list-item { padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 14px; margin-bottom: 8px; background: var(--surface); display: table; width: 100%; }
+    .list-item.active { background: var(--my-bubble); font-weight: bold; }
+    .friend-chip { display: inline-block; margin: 4px 4px 0 0; padding: 5px 10px; font-size: 14px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); cursor: pointer; }
   </style>
 </head>
 <body>
 
-  <!-- Pinned Top Header -->
   <div class="header">
     <div class="header-inner">
       <div class="header-cell">
@@ -48,63 +22,44 @@
         <span id="whoami" class="user-badge"></span>
       </div>
       <div class="header-cell" style="text-align: right;">
+        <button type="button" id="members-btn" onclick="openMembersModal()" style="display: none;">Members</button>
         <button type="button" onclick="openModal('chats-modal')">Chats &amp; Friends</button>
         <button type="button" onclick="openModal('new-chat-modal')">+ Private</button>
         <button type="button" onclick="toggleTheme()" id="theme-btn">Night</button>
-        <form method="POST" action="/api/logout" style="display: inline; margin: 0;">
-          <button type="submit">Log Out</button>
-        </form>
+        <form method="POST" action="/api/logout" style="display: inline; margin: 0;"><button type="submit">Log Out</button></form>
       </div>
     </div>
   </div>
 
-  <!-- Full-Screen Chat Space -->
-  <div id="chat-space" class="chat-container">
-    <p style="color: var(--muted);">Loading chat...</p>
-  </div>
+  <div id="chat-space" class="chat-container"><p style="color: var(--muted);">Loading chat...</p></div>
 
-  <!-- Pinned Bottom Typing Bar -->
   <div class="footer">
     <div class="footer-inner">
       <form method="POST" action="/api/send" style="margin: 0;">
         <input type="hidden" name="room_id" id="room-id-input" value="general" />
         <table class="compose-table">
           <tr>
-            <td style="width: 80%; padding-right: 8px;">
-              <input type="text" name="body" id="msg-input" placeholder="Write a message..." required maxlength="500" autocomplete="off" />
-            </td>
-            <td style="width: 20%;">
-              <button type="submit" class="primary-btn">Send</button>
-            </td>
+            <td style="width: 80%; padding-right: 8px;"><input type="text" name="body" id="msg-input" placeholder="Write a message..." required maxlength="500" autocomplete="off" /></td>
+            <td style="width: 20%;"><button type="submit" class="primary-btn">Send</button></td>
           </tr>
         </table>
       </form>
     </div>
   </div>
 
-  <!-- Modal 1: View Private Chats & Friends -->
   <div id="chats-modal" class="modal-backdrop">
     <div class="modal-card">
       <table style="width: 100%; margin-bottom: 12px;">
-        <tr>
-          <td><strong style="font-size: 20px;">Your Chats</strong></td>
-          <td style="text-align: right;"><button type="button" onclick="closeModals()">Close</button></td>
-        </tr>
+        <tr><td><strong style="font-size: 20px;">Your Chats</strong></td><td style="text-align: right;"><button type="button" onclick="closeModals()">Close</button></td></tr>
       </table>
       <div id="rooms-list"></div>
-
       <hr style="border: 0; border-top: 1.5px solid var(--border); margin: 18px 0;" />
-
       <strong style="font-size: 20px; display: block; margin-bottom: 10px;">Friends</strong>
       <form method="POST" action="/api/friends/add" style="margin-bottom: 14px;">
         <table style="width: 100%;">
           <tr>
-            <td style="width: 70%; padding-right: 6px;">
-              <input type="text" name="username" placeholder="Add friend by username..." required />
-            </td>
-            <td style="width: 30%;">
-              <button type="submit" class="primary-btn" style="padding: 10px;">Add</button>
-            </td>
+            <td style="width: 70%; padding-right: 6px;"><input type="text" name="username" placeholder="Add friend by username..." required /></td>
+            <td style="width: 30%;"><button type="submit" class="primary-btn" style="padding: 10px;">Add</button></td>
           </tr>
         </table>
       </form>
@@ -112,34 +67,52 @@
     </div>
   </div>
 
-  <!-- Modal 2: Make a Private Chat -->
   <div id="new-chat-modal" class="modal-backdrop">
     <div class="modal-card">
       <table style="width: 100%; margin-bottom: 12px;">
-        <tr>
-          <td><strong style="font-size: 20px;">New Private Chat</strong></td>
-          <td style="text-align: right;"><button type="button" onclick="closeModals()">Close</button></td>
-        </tr>
+        <tr><td><strong style="font-size: 20px;">New Private Chat</strong></td><td style="text-align: right;"><button type="button" onclick="closeModals()">Close</button></td></tr>
       </table>
-      <p style="font-size: 16px; color: var(--muted); margin-top: 0;">Type a username to start a private 1-on-1 chat.</p>
+      <p style="font-size: 15px; color: var(--muted); margin-top: 0;">Enter 1 username for a DM, or separate multiple usernames with commas for a group chat.</p>
       <form method="POST" action="/api/rooms/create">
-        <p><input type="text" name="username" placeholder="Enter username..." required /></p>
-        <button type="submit" class="primary-btn">Start Private Chat</button>
+        <p><input type="text" name="usernames" id="create-usernames" placeholder="e.g. alex, sam, jordan" required /><div id="quick-friends" style="margin-top: 6px;"></div></p>
+        <p><input type="text" name="group_name" placeholder="Group name (optional, e.g. Book Club)" maxlength="30" /></p>
+        <button type="submit" class="primary-btn">Create Chat</button>
       </form>
     </div>
   </div>
 
+  <div id="members-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <table style="width: 100%; margin-bottom: 12px;">
+        <tr><td><strong style="font-size: 20px;">Chat Members</strong></td><td style="text-align: right;"><button type="button" onclick="closeModals()">Close</button></td></tr>
+      </table>
+      <div id="members-list" style="margin-bottom: 14px;"></div>
+      <form method="POST" action="/api/rooms/add-member" style="margin-bottom: 14px;">
+        <input type="hidden" name="room_id" id="add-member-room" />
+        <table style="width: 100%;">
+          <tr>
+            <td style="width: 70%; padding-right: 6px;"><input type="text" name="username" placeholder="Add person by username..." required /></td>
+            <td style="width: 30%;"><button type="submit" class="primary-btn" style="padding: 10px;">Invite</button></td>
+          </tr>
+        </table>
+      </form>
+      <form method="POST" action="/api/rooms/leave" style="margin: 0;">
+        <input type="hidden" name="room_id" id="leave-room-id" />
+        <button type="submit" style="width: 100%;">Leave This Chat</button>
+      </form>
+    </div>
+  </div>
   <script>
     var currentUser = '';
     var currentRoom = 'general';
     var lastRenderedSignature = '';
 
-    // Read ?room= from URL
     var search = window.location.search;
-    if (search.indexOf('room=') !== -1) {
-      currentRoom = decodeURIComponent(search.split('room=')[1].split('&')[0]);
-    }
+    if (search.indexOf('room=') !== -1) currentRoom = decodeURIComponent(search.split('room=')[1].split('&')[0]);
     document.getElementById('room-id-input').value = currentRoom;
+    document.getElementById('add-member-room').value = currentRoom;
+    document.getElementById('leave-room-id').value = currentRoom;
+    if (currentRoom !== 'general') document.getElementById('members-btn').style.display = 'inline-block';
 
     if (localStorage.getItem('theme') === 'dark') {
       document.body.className = 'dark';
@@ -157,19 +130,37 @@
     function closeModals() {
       document.getElementById('chats-modal').style.display = 'none';
       document.getElementById('new-chat-modal').style.display = 'none';
+      document.getElementById('members-modal').style.display = 'none';
     }
 
-    function escapeHtml(str) {
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    function addFriendChip(name) {
+      var input = document.getElementById('create-usernames');
+      var cur = input.value.trim();
+      if (!cur) input.value = name;
+      else if (cur.indexOf(name) === -1) input.value = cur + ', ' + name;
     }
 
+    function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     function formatTime(ms) {
-      var d = new Date(ms);
-      var h = d.getHours();
-      var m = d.getMinutes();
-      var ampm = h >= 12 ? 'PM' : 'AM';
-      h = h % 12 || 12;
-      return h + ':' + (m < 10 ? '0' + m : m) + ' ' + ampm;
+      var d = new Date(ms), h = d.getHours(), m = d.getMinutes(), ampm = h >= 12 ? 'PM' : 'AM';
+      return (h % 12 || 12) + ':' + (m < 10 ? '0' + m : m) + ' ' + ampm;
+    }
+
+    function openMembersModal() {
+      openModal('members-modal');
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', '/api/rooms/members?room=' + encodeURIComponent(currentRoom), true);
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+          var members = JSON.parse(xhr.responseText), html = '';
+          for (var i = 0; i < members.length; i++) {
+            var label = members[i].username + (members[i].username === currentUser ? ' (you)' : '');
+            html += '<div class="list-item"><strong>' + escapeHtml(label) + '</strong></div>';
+          }
+          document.getElementById('members-list').innerHTML = html;
+        }
+      };
+      xhr.send();
     }
 
     function init() {
@@ -178,10 +169,7 @@
       xhr.onreadystatechange = function() {
         if (xhr.readyState === 4 && xhr.status === 200) {
           var data = JSON.parse(xhr.responseText);
-          if (!data.user) {
-            window.location.replace('/');
-            return;
-          }
+          if (!data.user) { window.location.replace('/'); return; }
           currentUser = data.user.username;
           document.getElementById('whoami').textContent = '@' + currentUser;
           loadSidebar();
@@ -196,44 +184,31 @@
       xhr.open('GET', '/api/sidebar', true);
       xhr.onreadystatechange = function() {
         if (xhr.readyState === 4 && xhr.status === 200) {
-          var data = JSON.parse(xhr.responseText);
-          var roomsHtml = '';
+          var data = JSON.parse(xhr.responseText), roomsHtml = '', friendsHtml = '', chipsHtml = '';
           for (var i = 0; i < data.rooms.length; i++) {
             var r = data.rooms[i];
-            if (r.id === currentRoom) {
-              document.getElementById('room-title').textContent = r.name;
-            }
+            if (r.id === currentRoom) document.getElementById('room-title').textContent = r.name;
             roomsHtml += '<div class="list-item' + (r.id === currentRoom ? ' active' : '') + '">' +
               '<div style="display:table-cell; vertical-align:middle;">' + escapeHtml(r.name) + '</div>' +
-              '<div style="display:table-cell; text-align:right;">' +
-                '<a href="/chat.html?room=' + encodeURIComponent(r.id) + '"><button type="button">Open</button></a>' +
-              '</div></div>';
+              '<div style="display:table-cell; text-align:right;"><a href="/chat.html?room=' + encodeURIComponent(r.id) + '"><button type="button">Open</button></a></div></div>';
           }
           document.getElementById('rooms-list').innerHTML = roomsHtml;
 
-          var friendsHtml = '';
-          if (!data.friends.length) {
-            friendsHtml = '<p style="color:var(--muted); font-size:15px;">No friends added yet.</p>';
-          }
+          if (!data.friends.length) friendsHtml = '<p style="color:var(--muted); font-size:15px;">No friends added yet.</p>';
           for (var j = 0; j < data.friends.length; j++) {
-            var f = data.friends[j];
-            var actionHtml = '';
+            var f = data.friends[j], actionHtml = '';
             if (f.status === 'accepted') {
-              actionHtml = '<form method="POST" action="/api/rooms/create" style="margin:0; display:inline;">' +
-                '<input type="hidden" name="username" value="' + escapeHtml(f.username) + '">' +
-                '<button type="submit">Message</button></form>';
+              chipsHtml += '<button type="button" class="friend-chip" onclick="addFriendChip(\'' + escapeHtml(f.username) + '\')">+ ' + escapeHtml(f.username) + '</button>';
+              actionHtml = '<form method="POST" action="/api/rooms/create" style="margin:0; display:inline;"><input type="hidden" name="usernames" value="' + escapeHtml(f.username) + '"><button type="submit">Message</button></form>';
             } else if (f.direction === 'incoming') {
-              actionHtml = '<form method="POST" action="/api/friends/accept" style="margin:0; display:inline;">' +
-                '<input type="hidden" name="friend_id" value="' + escapeHtml(f.id) + '">' +
-                '<button type="submit">Accept</button></form>';
+              actionHtml = '<form method="POST" action="/api/friends/accept" style="margin:0; display:inline;"><input type="hidden" name="friend_id" value="' + escapeHtml(f.id) + '"><button type="submit">Accept</button></form>';
             } else {
               actionHtml = '<span style="font-size:14px; color:var(--muted);">Pending</span>';
             }
-            friendsHtml += '<div class="list-item">' +
-              '<div style="display:table-cell; vertical-align:middle;"><strong>' + escapeHtml(f.username) + '</strong></div>' +
-              '<div style="display:table-cell; text-align:right;">' + actionHtml + '</div></div>';
+            friendsHtml += '<div class="list-item"><div style="display:table-cell; vertical-align:middle;"><strong>' + escapeHtml(f.username) + '</strong></div><div style="display:table-cell; text-align:right;">' + actionHtml + '</div></div>';
           }
           document.getElementById('friends-list').innerHTML = friendsHtml;
+          document.getElementById('quick-friends').innerHTML = chipsHtml ? '<span style="font-size:14px; color:var(--muted);">Quick add:</span> ' + chipsHtml : '';
         }
       };
       xhr.send();
@@ -245,27 +220,19 @@
       xhr.onreadystatechange = function() {
         if (xhr.readyState === 4 && xhr.status === 200) {
           var list = JSON.parse(xhr.responseText);
-          var signature = currentRoom + ':' + list.length + ':' + (list.length ? list[list.length - 1].id : 'empty');
-
-          if (signature === lastRenderedSignature && !forceScroll) return;
-          lastRenderedSignature = signature;
+          var sig = currentRoom + ':' + list.length + ':' + (list.length ? list[list.length - 1].id : 'empty');
+          if (sig === lastRenderedSignature && !forceScroll) return;
+          lastRenderedSignature = sig;
 
           var box = document.getElementById('chat-space');
-          if (!list.length) {
-            box.innerHTML = '<p style="color: var(--muted); text-align: center; margin-top: 40px;">No messages in this chat yet. Say hello!</p>';
-            return;
-          }
+          if (!list.length) { box.innerHTML = '<p style="color: var(--muted); text-align: center; margin-top: 40px;">No messages yet. Say hello!</p>'; return; }
 
           var html = '';
           for (var i = 0; i < list.length; i++) {
-            var m = list[i];
-            var isMine = m.username === currentUser;
-            html += '<div class="msg-row' + (isMine ? ' mine' : '') + '">' +
-                      '<div class="bubble">' +
-                        '<div class="msg-meta">' + escapeHtml(m.username) + (isMine ? ' (You)' : '') + ' &middot; ' + formatTime(m.created_at) + '</div>' +
-                        '<div>' + escapeHtml(m.body) + '</div>' +
-                      '</div>' +
-                    '</div>';
+            var m = list[i], isMine = m.username === currentUser;
+            html += '<div class="msg-row' + (isMine ? ' mine' : '') + '"><div class="bubble">' +
+              '<div class="msg-meta">' + escapeHtml(m.username) + (isMine ? ' (you)' : '') + ' &middot; ' + formatTime(m.created_at) + '</div>' +
+              '<div>' + escapeHtml(m.body) + '</div></div></div>';
           }
           box.innerHTML = html;
           window.scrollTo(0, document.body.scrollHeight);
