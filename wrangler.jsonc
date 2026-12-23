@@ -1,0 +1,12 @@
+{
+  "name": "my-chat-app",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "chat-db",
+      "database_id": "c8a701c4-4b24-4047-b879-c1ab7e6801d0"
+    }
+  ]
+}
