@@ -1,5 +1,5 @@
 {
-  "name": "my-chat-app",
+  "name": "kobochat-topc",
   "private": true,
   "dependencies": {
     "hono": "^4.7.0"
