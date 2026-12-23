@@ -27,6 +27,7 @@
         <button type="button" onclick="openModal('new-chat-modal')">+ Private</button>
         <button type="button" onclick="toggleTheme()" id="theme-btn">Night Mode</button>
         <button type="button" onclick="openModal('settings-modal')">Settings</button>
+        <button type="button" id="admin-btn" onclick="openAdminModal()" style="display: none;">Admin</button>
         <form method="POST" action="/api/logout" style="display: inline; margin: 0;"><button type="submit">Log Out</button></form>
       </div>
     </div>
@@ -144,8 +145,20 @@
     </div>
   </div>
 
+  <div id="admin-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <table style="width: 100%; margin-bottom: 12px;">
+        <tr><td><strong style="font-size: 20px;">Admin Controls</strong></td><td style="text-align: right;"><button type="button" onclick="closeModals()">Close</button></td></tr>
+      </table>
+      <p style="font-size: 15px; color: var(--muted); margin-top: 0;">Manage users below, or tap [Delete] on any message in chat.</p>
+      <div id="admin-users-list"></div>
+    </div>
+  </div>
+
+
   <script>
     var currentUser = '';
+    var isAdmin = false;
     var currentRoom = 'general';
     var lastRenderedSignature = '';
 
@@ -213,6 +226,7 @@
       document.getElementById('new-chat-modal').style.display = 'none';
       document.getElementById('members-modal').style.display = 'none';
       document.getElementById('settings-modal').style.display = 'none';
+      document.getElementById('admin-modal').style.display = 'none';
     }
 
     function addFriendChip(name) {
@@ -253,6 +267,8 @@
           var data = JSON.parse(xhr.responseText);
           if (!data.user) { window.location.replace('/'); return; }
           currentUser = data.user.username;
+          isAdmin = data.user.is_admin === 1;
+          if (isAdmin) document.getElementById('admin-btn').style.display = 'inline-block';
           document.getElementById('whoami').textContent = '@' + currentUser;
           loadSidebar();
           loadMessages(true);
@@ -260,6 +276,32 @@
       };
       xhr.send();
     }
+
+    function openAdminModal() {
+      openModal('admin-modal');
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', '/api/admin/users', true);
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+          var users = JSON.parse(xhr.responseText), html = '';
+          for (var i = 0; i < users.length; i++) {
+            var u = users[i];
+            if (u.username === currentUser) continue;
+            var badge = (u.is_admin ? ' [ADMIN]' : '') + (u.is_banned ? ' [BANNED]' : '');
+            html += '<div class="list-item"><div style="display:table-cell; vertical-align:middle;"><strong>' + escapeHtml(u.username) + badge + '</strong></div>' +
+              '<div style="display:table-cell; text-align:right;">' +
+                '<form method="POST" action="/api/admin/action" style="display:inline; margin:0;"><input type="hidden" name="user_id" value="' + u.id + '">' +
+                  '<button type="submit" name="action" value="' + (u.is_admin ? 'demote' : 'promote') + '">' + (u.is_admin ? 'Un-Admin' : 'Make Admin') + '</button> ' +
+                  '<button type="submit" name="action" value="' + (u.is_banned ? 'unban' : 'ban') + '">' + (u.is_banned ? 'Unban' : 'Ban') + '</button>' +
+                '</form>' +
+              '</div></div>';
+          }
+          document.getElementById('admin-users-list').innerHTML = html || '<p>No other users yet.</p>';
+        }
+      };
+      xhr.send();
+    }
+
 
     function loadSidebar() {
       var xhr = new XMLHttpRequest();
