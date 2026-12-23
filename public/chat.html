@@ -261,21 +261,27 @@
 
     function init() {
       var xhr = new XMLHttpRequest();
-      xhr.open('GET', '/api/me', true);
+      xhr.open('GET', '/api/me?t=' + Date.now(), true);
       xhr.onreadystatechange = function() {
-        if (xhr.readyState === 4 && xhr.status === 200) {
-          var data = JSON.parse(xhr.responseText);
-          if (!data.user) { window.location.replace('/'); return; }
-          currentUser = data.user.username;
-          isAdmin = data.user.is_admin === 1;
-          if (isAdmin) document.getElementById('admin-btn').style.display = 'inline-block';
-          document.getElementById('whoami').textContent = '@' + currentUser;
-          loadSidebar();
-          loadMessages(true);
+        if (xhr.readyState === 4) {
+          if (xhr.status === 200) {
+            var data = JSON.parse(xhr.responseText);
+            if (!data.user) {
+              window.location.replace('/');
+              return;
+            }
+            currentUser = data.user.username;
+            isAdmin = data.user.is_admin === 1;
+            if (isAdmin) document.getElementById('admin-btn').style.display = 'inline-block';
+            document.getElementById('whoami').textContent = '@' + currentUser;
+            loadSidebar();
+            loadMessages(true);
+          }
         }
       };
       xhr.send();
     }
+
 
     function openAdminModal() {
       openModal('admin-modal');
