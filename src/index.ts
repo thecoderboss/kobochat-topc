@@ -115,41 +115,72 @@ app.post('/logout', async (c) => {
   return c.redirect('/');
 });
 
-// 4. Main Chat Room
+// 4. Main Chat Room (Optimized for Kobo Libra Colour)
 app.get('/chat', async (c) => {
   const user = c.get('user');
   if (!user) return c.redirect('/');
 
   const { results } = await c.env.DB.prepare(
-    'SELECT username, body FROM messages ORDER BY created_at DESC LIMIT 30'
-  ).all<{ username: string; body: string }>();
+    'SELECT id, username, body FROM messages ORDER BY created_at DESC LIMIT 30'
+  ).all<{ id: string; username: string; body: string }>();
 
-  const chatHtml = (results || []).reverse().map(
-    (m) => `<div style="border:1px solid #000; padding:8px; margin-bottom:8px;">
+  const messages = (results || []).reverse();
+  const latestId = messages.length > 0 ? messages[messages.length - 1].id : 'none';
+
+  const chatHtml = messages.map((m) => {
+    const isMe = m.username === user.username;
+    const bg = isMe ? '#e3f2fd' : '#f5f5f5'; // Soft pastel blue vs light grey for Kaleido 3
+    return `<div style="background:${bg}; border:2px solid #000; padding:10px; margin-bottom:10px;">
               <strong>${clean(m.username)}:</strong> ${clean(m.body)}
-            </div>`
-  ).join('');
+            </div>`;
+  }).join('');
 
   return c.html(`
     <!DOCTYPE html>
     <html>
-    <head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Chat</title></head>
-    <body style="font-family: sans-serif; max-width: 600px; margin: 20px auto; padding: 10px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #000; padding-bottom:8px;">
-        <strong>Logged in as ${clean(user.username)}</strong>
-        <form method="POST" action="/logout" style="margin:0;"><button type="submit">Log Out</button></form>
+    <head>
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Kobo Chat</title>
+    </head>
+    <body style="font-family: Georgia, serif; max-width: 640px; margin: 16px auto; padding: 12px; color: #000; background: #fff;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #000; padding-bottom:10px; margin-bottom:14px;">
+        <strong style="font-size:18px;">${clean(user.username)}</strong>
+        <form method="POST" action="/logout" style="margin:0;">
+          <button type="submit" style="padding:8px 14px; font-size:16px; border:2px solid #000; background:#ffebee; font-weight:bold;">Log Out</button>
+        </form>
       </div>
 
-      <p><a href="/chat"><button type="button">Refresh Messages</button></a></p>
+      <div style="margin-bottom:14px;">
+        <a href="/chat"><button type="button" style="padding:10px 16px; font-size:16px; border:2px solid #000; background:#e8f5e9; font-weight:bold;">Refresh Now</button></a>
+        <span id="status" style="margin-left:10px; font-size:14px;">Live check: ON</span>
+      </div>
+
       <div>${chatHtml || '<p>No messages yet!</p>'}</div>
 
-      <form method="POST" action="/send" style="margin-top:16px;">
-        <input name="body" placeholder="Type a message..." required maxlength="500" style="width:75%; padding:8px;">
-        <button type="submit" style="padding:8px 16px;">Send</button>
+      <form method="POST" action="/send" style="margin-top:16px; display:flex; gap:8px;">
+        <input name="body" placeholder="Write a message..." required maxlength="500" style="flex:1; padding:12px; font-size:18px; border:2px solid #000;">
+        <button type="submit" style="padding:12px 20px; font-size:18px; border:2px solid #000; background:#fff9c4; font-weight:bold;">Send</button>
       </form>
+
+      <script>
+        // Smart e-ink refresh: checks for new messages every 8s, ONLY reloads if something changed!
+        setInterval(async () => {
+          try {
+            const res = await fetch('/latest');
+            const id = await res.text();
+            if (id !== '${latestId}') location.reload();
+          } catch (e) {}
+        }, 8000);
+      </script>
     </body>
     </html>
   `);
+});
+
+// Tiny helper route so Kobo can check for new messages without flashing the screen
+app.get('/latest', async (c) => {
+  const row = await c.env.DB.prepare('SELECT id FROM messages ORDER BY created_at DESC LIMIT 1').first<{ id: string }>();
+  return c.text(row ? row.id : 'none');
 });
 
 // 5. Save a New Message
