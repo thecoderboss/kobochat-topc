@@ -2,6 +2,9 @@
   "name": "kobochat-topc",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public"
+  },
   "d1_databases": [
     {
       "binding": "DB",
