@@ -1,5 +1,5 @@
 {
-  "name": "my-chat-app",
+  "name": "kobochat-topc",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "d1_databases": [
