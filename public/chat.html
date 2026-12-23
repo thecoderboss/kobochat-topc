@@ -25,7 +25,8 @@
         <button type="button" id="members-btn" onclick="openMembersModal()" style="display: none;">Members</button>
         <button type="button" onclick="openModal('chats-modal')">Chats &amp; Friends</button>
         <button type="button" onclick="openModal('new-chat-modal')">+ Private</button>
-        <button type="button" onclick="toggleTheme()" id="theme-btn">Night</button>
+        <button type="button" onclick="toggleTheme()" id="theme-btn">Night Mode</button>
+        <button type="button" onclick="openModal('settings-modal')">Settings</button>
         <form method="POST" action="/api/logout" style="display: inline; margin: 0;"><button type="submit">Log Out</button></form>
       </div>
     </div>
@@ -102,6 +103,47 @@
       </form>
     </div>
   </div>
+  <!-- Modal 4: Reader Settings (Bubble Color, Google Fonts & Text Size) -->
+  <div id="settings-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <table style="width: 100%; margin-bottom: 12px;">
+        <tr>
+          <td><strong style="font-size: 20px;">Reader Settings</strong></td>
+          <td style="text-align: right;"><button type="button" onclick="closeModals()">Close</button></td>
+        </tr>
+      </table>
+
+      <p style="margin-bottom: 6px;"><strong>Your Bubble Color</strong></p>
+      <div style="margin-bottom: 16px;">
+        <button type="button" class="color-swatch" style="background:#dbeafe; color:#111;" onclick="setBubbleColor('blue')">Blue</button>
+        <button type="button" class="color-swatch" style="background:#dcfce7; color:#111;" onclick="setBubbleColor('green')">Green</button>
+        <button type="button" class="color-swatch" style="background:#fce7f3; color:#111;" onclick="setBubbleColor('pink')">Pink</button>
+        <button type="button" class="color-swatch" style="background:#fef9c3; color:#111;" onclick="setBubbleColor('yellow')">Yellow</button>
+        <button type="button" class="color-swatch" style="background:#f3e8ff; color:#111;" onclick="setBubbleColor('purple')">Purple</button>
+      </div>
+
+      <p style="margin-bottom: 6px;"><strong>Reading Font (Google Fonts)</strong></p>
+      <p style="margin-top: 0;">
+        <select id="font-select" onchange="setFont(this.value)">
+          <option value="inherit">Default Sans</option>
+          <option value="'Literata', Georgia, serif">Literata (Book Serif)</option>
+          <option value="'Atkinson Hyperlegible', sans-serif">Atkinson Hyperlegible (Easy Read)</option>
+          <option value="'Lexend', sans-serif">Lexend (Smooth Reading)</option>
+          <option value="'Merriweather', serif">Merriweather (Classic)</option>
+          <option value="'JetBrains Mono', monospace">JetBrains Mono (Typewriter)</option>
+        </select>
+      </p>
+
+      <p style="margin-bottom: 6px;"><strong>Text Size</strong></p>
+      <div>
+        <button type="button" onclick="setTextSize('16px')">Small</button>
+        <button type="button" onclick="setTextSize('19px')">Medium</button>
+        <button type="button" onclick="setTextSize('22px')">Large</button>
+        <button type="button" onclick="setTextSize('25px')">Extra Large</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     var currentUser = '';
     var currentRoom = 'general';
