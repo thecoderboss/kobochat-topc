@@ -355,7 +355,7 @@
           for (var i = 0; i < list.length; i++) {
             var m = list[i], isMine = m.username === currentUser;
             html += '<div class="msg-row' + (isMine ? ' mine' : '') + '"><div class="bubble">' +
-              '<div class="msg-meta">' + escapeHtml(m.username) + (isMine ? ' (you)' : '') + ' &middot; ' + formatTime(m.created_at) + '</div>' +
+              '<div class="msg-meta">' + escapeHtml(m.username) + (isMine ? ' (you)' : '') + ' &middot; ' + formatTime(m.created_at) + (isAdmin ? ' <form method="POST" action="/api/admin/delete-msg" style="display:inline; margin:0;"><input type="hidden" name="msg_id" value="' + m.id + '"><input type="hidden" name="room_id" value="' + escapeHtml(currentRoom) + '"><button type="submit" style="padding:2px 8px; font-size:12px;">Delete</button></form>' : '') + '</div>' +
               '<div>' + escapeHtml(m.body) + '</div></div></div>';
           }
           box.innerHTML = html;
