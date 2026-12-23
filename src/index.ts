@@ -115,7 +115,7 @@ app.post('/logout', async (c) => {
   return c.redirect('/');
 });
 
-// 4. Main Chat Room (Optimized for Kobo Libra Colour)
+// 4. Universal Kobo Chat Room (Works on Libra Colour AND older B&W Kobos)
 app.get('/chat', async (c) => {
   const user = c.get('user');
   if (!user) return c.redirect('/');
@@ -129,8 +129,9 @@ app.get('/chat', async (c) => {
 
   const chatHtml = messages.map((m) => {
     const isMe = m.username === user.username;
-    const bg = isMe ? '#e3f2fd' : '#f5f5f5'; // Soft pastel blue vs light grey for Kaleido 3
-    return `<div style="background:${bg}; border:2px solid #000; padding:10px; margin-bottom:10px;">
+    const bg = isMe ? '#e3f2fd' : '#f5f5f5'; // Color on Libra Colour, distinct light greys on B&W Kobos
+    const border = isMe ? '2px solid #000' : '1px solid #000';
+    return `<div style="background:${bg}; border:${border}; padding:10px; margin-bottom:10px;">
               <strong>${clean(m.username)}:</strong> ${clean(m.body)}
             </div>`;
   }).join('');
@@ -142,34 +143,52 @@ app.get('/chat', async (c) => {
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <title>Kobo Chat</title>
     </head>
-    <body style="font-family: Georgia, serif; max-width: 640px; margin: 16px auto; padding: 12px; color: #000; background: #fff;">
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #000; padding-bottom:10px; margin-bottom:14px;">
-        <strong style="font-size:18px;">${clean(user.username)}</strong>
-        <form method="POST" action="/logout" style="margin:0;">
-          <button type="submit" style="padding:8px 14px; font-size:16px; border:2px solid #000; background:#ffebee; font-weight:bold;">Log Out</button>
-        </form>
-      </div>
+    <body style="font-family: Georgia, serif; max-width: 640px; margin: 12px auto; padding: 10px; color: #000; background: #fff;">
+      
+      <!-- Classic Table Header (Never breaks on older Kobo browsers) -->
+      <table style="width:100%; border-bottom:3px solid #000; padding-bottom:8px; margin-bottom:12px;">
+        <tr>
+          <td style="text-align:left;"><strong style="font-size:18px;">${clean(user.username)}</strong></td>
+          <td style="text-align:right;">
+            <form method="POST" action="/logout" style="margin:0;">
+              <button type="submit" style="padding:8px 14px; font-size:16px; border:2px solid #000; background:#ffebee; font-weight:bold;">Log Out</button>
+            </form>
+          </td>
+        </tr>
+      </table>
 
-      <div style="margin-bottom:14px;">
+      <div style="margin-bottom:12px;">
         <a href="/chat"><button type="button" style="padding:10px 16px; font-size:16px; border:2px solid #000; background:#e8f5e9; font-weight:bold;">Refresh Now</button></a>
-        <span id="status" style="margin-left:10px; font-size:14px;">Live check: ON</span>
       </div>
 
       <div>${chatHtml || '<p>No messages yet!</p>'}</div>
 
-      <form method="POST" action="/send" style="margin-top:16px; display:flex; gap:8px;">
-        <input name="body" placeholder="Write a message..." required maxlength="500" style="flex:1; padding:12px; font-size:18px; border:2px solid #000;">
-        <button type="submit" style="padding:12px 20px; font-size:18px; border:2px solid #000; background:#fff9c4; font-weight:bold;">Send</button>
+      <form method="POST" action="/send" style="margin-top:14px;">
+        <table style="width:100%;">
+          <tr>
+            <td style="width:75%; padding-right:8px;">
+              <input name="body" placeholder="Write a message..." required maxlength="500" style="width:100%; box-sizing:border-box; padding:12px; font-size:18px; border:2px solid #000;">
+            </td>
+            <td style="width:25%;">
+              <button type="submit" style="width:100%; padding:12px 10px; font-size:18px; border:2px solid #000; background:#fff9c4; font-weight:bold;">Send</button>
+            </td>
+          </tr>
+        </table>
       </form>
 
       <script>
-        // Smart e-ink refresh: checks for new messages every 8s, ONLY reloads if something changed!
-        setInterval(async () => {
-          try {
-            const res = await fetch('/latest');
-            const id = await res.text();
-            if (id !== '${latestId}') location.reload();
-          } catch (e) {}
+        // Classic XMLHttpRequest works on both brand-new AND 10-year-old Kobo browsers
+        setInterval(function() {
+          var xhr = new XMLHttpRequest();
+          xhr.open('GET', '/latest', true);
+          xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4 && xhr.status === 200) {
+              if (xhr.responseText !== '${latestId}') {
+                window.location.reload();
+              }
+            }
+          };
+          xhr.send();
         }, 8000);
       </script>
     </body>
@@ -177,7 +196,6 @@ app.get('/chat', async (c) => {
   `);
 });
 
-// Tiny helper route so Kobo can check for new messages without flashing the screen
 app.get('/latest', async (c) => {
   const row = await c.env.DB.prepare('SELECT id FROM messages ORDER BY created_at DESC LIMIT 1').first<{ id: string }>();
   return c.text(row ? row.id : 'none');
