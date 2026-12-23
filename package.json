@@ -1,0 +1,7 @@
+{
+  "name": "my-chat-app",
+  "private": true,
+  "dependencies": {
+    "hono": "^4.7.0"
+  }
+}
