@@ -61,6 +61,7 @@ app.post('/api/login', async (c) => {
   return c.redirect('/chat.html');
 });
 
+// Log Out
 app.post('/api/logout', async (c) => {
   const token = getCookie(c, 'auth_token');
   if (token) await c.env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await hashText(token)).run();
@@ -68,7 +69,7 @@ app.post('/api/logout', async (c) => {
   return c.redirect('/');
 });
 
-// Get all rooms (General + user's Private Chats) & Friends list
+// Get all rooms (General + user's DMs & Groups) & Friends list
 app.get('/api/sidebar', async (c) => {
   const user = c.get('user');
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
@@ -92,60 +93,112 @@ app.get('/api/sidebar', async (c) => {
     friends: friends || [],
   });
 });
-
-// Start a Private Chat with another user
+// Create a 1-on-1 DM OR Multi-Friend Group Chat
 app.post('/api/rooms/create', async (c) => {
   const user = c.get('user');
   if (!user) return c.redirect('/');
 
   const form = await c.req.parseBody();
-  const targetUsername = String(form.username || '').trim();
-  const target = await c.env.DB.prepare('SELECT id, username FROM users WHERE username = ?')
-    .bind(targetUsername).first<{ id: string; username: string }>();
+  const rawNames = String(form.usernames || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const customGroupName = String(form.group_name || '').trim();
 
-  if (!target || target.id === user.id) {
-    return c.redirect('/chat.html?error=User+not+found');
+  const validUsers: { id: string; username: string }[] = [];
+  for (const name of rawNames) {
+    if (name.toLowerCase() === user.username.toLowerCase()) continue;
+    const found = await c.env.DB.prepare('SELECT id, username FROM users WHERE username = ?')
+      .bind(name).first<{ id: string; username: string }>();
+    if (found && !validUsers.some((u) => u.id === found.id)) validUsers.push(found);
   }
 
-  // Check if a 1-on-1 DM already exists between these two users
-  const existing = await c.env.DB.prepare(
-    `SELECT r.id FROM rooms r
-     JOIN room_members m1 ON r.id = m1.room_id AND m1.user_id = ?
-     JOIN room_members m2 ON r.id = m2.room_id AND m2.user_id = ?
-     WHERE r.is_private = 1`
-  ).bind(user.id, target.id).first<{ id: string }>();
+  if (validUsers.length === 0) return c.redirect('/chat.html?error=No+valid+users+found');
 
-  if (existing) {
-    return c.redirect('/chat.html?room=' + existing.id);
+  // Reuse existing 1-on-1 DM if no custom group name was given
+  if (validUsers.length === 1 && !customGroupName) {
+    const target = validUsers[0];
+    const existing = await c.env.DB.prepare(
+      `SELECT r.id FROM rooms r
+       JOIN room_members m1 ON r.id = m1.room_id AND m1.user_id = ?
+       JOIN room_members m2 ON r.id = m2.room_id AND m2.user_id = ?
+       WHERE r.is_private = 1 AND (SELECT COUNT(*) FROM room_members WHERE room_id = r.id) = 2`
+    ).bind(user.id, target.id).first<{ id: string }>();
+    if (existing) return c.redirect('/chat.html?room=' + existing.id);
   }
 
   const roomId = crypto.randomUUID();
-  const roomName = `${user.username} & ${target.username}`;
+  const roomName = customGroupName
+    ? customGroupName.slice(0, 30)
+    : [user.username, ...validUsers.map((u) => u.username)].join(', ').slice(0, 40);
+
   await c.env.DB.prepare('INSERT INTO rooms (id, name, is_private) VALUES (?, ?, 1)').bind(roomId, roomName).run();
-  await c.env.DB.prepare('INSERT INTO room_members (room_id, user_id) VALUES (?, ?), (?, ?)')
-    .bind(roomId, user.id, roomId, target.id).run();
+  await c.env.DB.prepare('INSERT INTO room_members (room_id, user_id) VALUES (?, ?)').bind(roomId, user.id).run();
+  for (const member of validUsers) {
+    await c.env.DB.prepare('INSERT INTO room_members (room_id, user_id) VALUES (?, ?)').bind(roomId, member.id).run();
+  }
 
   return c.redirect('/chat.html?room=' + roomId);
 });
 
-// Send or Accept Friend Request
+// View Members in Current Private Chat
+app.get('/api/rooms/members', async (c) => {
+  const user = c.get('user');
+  if (!user) return c.json({ error: 'Unauthorized' }, 401);
+  const roomId = c.req.query('room') || '';
+  const isMember = await c.env.DB.prepare('SELECT 1 FROM room_members WHERE room_id = ? AND user_id = ?')
+    .bind(roomId, user.id).first();
+  if (!isMember) return c.json({ error: 'Forbidden' }, 403);
+
+  const { results } = await c.env.DB.prepare(
+    `SELECT users.id, users.username FROM users
+     JOIN room_members ON users.id = room_members.user_id
+     WHERE room_members.room_id = ?`
+  ).bind(roomId).all();
+  return c.json(results || []);
+});
+
+// Invite Someone to an Existing Private Chat
+app.post('/api/rooms/add-member', async (c) => {
+  const user = c.get('user');
+  if (!user) return c.redirect('/');
+  const form = await c.req.parseBody();
+  const roomId = String(form.room_id || '');
+  const username = String(form.username || '').trim();
+
+  const isMember = await c.env.DB.prepare('SELECT 1 FROM room_members WHERE room_id = ? AND user_id = ?')
+    .bind(roomId, user.id).first();
+  if (!isMember) return c.text('Access denied', 403);
+
+  const target = await c.env.DB.prepare('SELECT id FROM users WHERE username = ?')
+    .bind(username).first<{ id: string }>();
+  if (target) {
+    await c.env.DB.prepare('INSERT OR IGNORE INTO room_members (room_id, user_id) VALUES (?, ?)')
+      .bind(roomId, target.id).run();
+  }
+  return c.redirect('/chat.html?room=' + encodeURIComponent(roomId));
+});
+
+// Leave a Private Chat
+app.post('/api/rooms/leave', async (c) => {
+  const user = c.get('user');
+  if (!user) return c.redirect('/');
+  const form = await c.req.parseBody();
+  const roomId = String(form.room_id || '');
+  await c.env.DB.prepare('DELETE FROM room_members WHERE room_id = ? AND user_id = ?')
+    .bind(roomId, user.id).run();
+  return c.redirect('/chat.html');
+});
+
+// Friends: Add & Accept
 app.post('/api/friends/add', async (c) => {
   const user = c.get('user');
   if (!user) return c.redirect('/');
-
   const form = await c.req.parseBody();
-  const targetUsername = String(form.username || '').trim();
   const target = await c.env.DB.prepare('SELECT id FROM users WHERE username = ?')
-    .bind(targetUsername).first<{ id: string }>();
+    .bind(String(form.username || '').trim()).first<{ id: string }>();
 
-  if (!target || target.id === user.id) {
-    return c.redirect('/chat.html?error=User+not+found');
-  }
+  if (!target || target.id === user.id) return c.redirect('/chat.html?error=User+not+found');
 
-  // Check if they already sent us a request -> auto-accept!
   const incoming = await c.env.DB.prepare('SELECT * FROM friends WHERE user_id = ? AND friend_id = ?')
     .bind(target.id, user.id).first();
-
   if (incoming) {
     await c.env.DB.prepare("UPDATE friends SET status = 'accepted' WHERE user_id = ? AND friend_id = ?")
       .bind(target.id, user.id).run();
@@ -160,46 +213,38 @@ app.post('/api/friends/accept', async (c) => {
   const user = c.get('user');
   if (!user) return c.redirect('/');
   const form = await c.req.parseBody();
-  const friendId = String(form.friend_id || '');
   await c.env.DB.prepare("UPDATE friends SET status = 'accepted' WHERE user_id = ? AND friend_id = ?")
-    .bind(friendId, user.id).run();
+    .bind(String(form.friend_id || ''), user.id).run();
   return c.redirect('/chat.html');
 });
 
-// Get messages for a room (verifies private membership!)
+// Messages: Load & Send
 app.get('/api/messages', async (c) => {
   const user = c.get('user');
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
-
   const roomId = c.req.query('room') || 'general';
   if (roomId !== 'general') {
     const member = await c.env.DB.prepare('SELECT 1 FROM room_members WHERE room_id = ? AND user_id = ?')
       .bind(roomId, user.id).first();
     if (!member) return c.json({ error: 'Forbidden' }, 403);
   }
-
   const { results } = await c.env.DB.prepare(
     'SELECT id, username, body, created_at FROM messages WHERE room_id = ? ORDER BY created_at DESC LIMIT 35'
   ).bind(roomId).all();
-
   return c.json((results || []).reverse());
 });
 
-// Send message to a room
 app.post('/api/send', async (c) => {
   const user = c.get('user');
   if (!user) return c.redirect('/');
-
   const form = await c.req.parseBody();
   const roomId = String(form.room_id || 'general');
   const body = String(form.body || '').trim();
-
   if (roomId !== 'general') {
     const member = await c.env.DB.prepare('SELECT 1 FROM room_members WHERE room_id = ? AND user_id = ?')
       .bind(roomId, user.id).first();
     if (!member) return c.text('Access denied', 403);
   }
-
   if (body) {
     await c.env.DB.prepare('INSERT INTO messages (id, room_id, username, body, created_at) VALUES (?, ?, ?, ?, ?)')
       .bind(crypto.randomUUID(), roomId, user.username, body.slice(0, 500), Date.now()).run();
