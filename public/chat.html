@@ -167,12 +167,52 @@
       localStorage.setItem('theme', isDark ? 'light' : 'dark');
       document.getElementById('theme-btn').textContent = isDark ? 'Night' : 'Day';
     }
+        // Load & Apply Saved Reader Settings (Bubble Color, Google Font & Text Size)
+    function applySettings() {
+      var isDark = localStorage.getItem('theme') === 'dark';
+      var color = localStorage.getItem('bubbleColor') || 'blue';
+      document.body.className = (isDark ? 'dark ' : '') + 'color-' + color;
+      document.getElementById('theme-btn').textContent = isDark ? 'Day' : 'Night';
+
+      var font = localStorage.getItem('readerFont') || 'inherit';
+      document.body.style.fontFamily = font;
+      var fontSelect = document.getElementById('font-select');
+      if (fontSelect) fontSelect.value = font;
+
+      var size = localStorage.getItem('readerSize') || '18px';
+      document.body.style.fontSize = size;
+    }
+
+    function toggleTheme() {
+      var isDark = localStorage.getItem('theme') === 'dark';
+      localStorage.setItem('theme', isDark ? 'light' : 'dark');
+      applySettings();
+    }
+
+    function setBubbleColor(color) {
+      localStorage.setItem('bubbleColor', color);
+      applySettings();
+    }
+
+    function setFont(font) {
+      localStorage.setItem('readerFont', font);
+      applySettings();
+    }
+
+    function setTextSize(size) {
+      localStorage.setItem('readerSize', size);
+      applySettings();
+    }
+
+    applySettings();
+
 
     function openModal(id) { document.getElementById(id).style.display = 'block'; }
     function closeModals() {
       document.getElementById('chats-modal').style.display = 'none';
       document.getElementById('new-chat-modal').style.display = 'none';
       document.getElementById('members-modal').style.display = 'none';
+      document.getElementById('settings-modal').style.display = 'none';
     }
 
     function addFriendChip(name) {
