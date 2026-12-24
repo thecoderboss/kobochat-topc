@@ -37,7 +37,7 @@ app.get('/api/me', (c) => {
   return c.json({ user: c.get('user') });
 });
 
-// Sign In / Sign Up
+// Sign In / Sign Up (With Forever Auto Sign-In)
 app.post('/api/login', async (c) => {
   const form = await c.req.parseBody();
   const username = String(form.username || '').trim();
@@ -48,25 +48,38 @@ app.post('/api/login', async (c) => {
   if (mode === 'signup') {
     const taken = await c.env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(username).first();
     if (taken) return c.redirect('/?error=Username+taken');
+
     userId = crypto.randomUUID();
     const salt = crypto.randomUUID();
     await c.env.DB.prepare('INSERT INTO users (id, username, password_hash, salt) VALUES (?, ?, ?, ?)')
       .bind(userId, username, await hashText(password, salt), salt).run();
   } else {
     const user = await c.env.DB.prepare('SELECT * FROM users WHERE username = ?')
-      .bind(username).first<{ id: string; password_hash: string; salt: string }>();
+      .bind(username).first<{ id: string; password_hash: string; salt: string; is_banned: number }>();
+
     if (!user || (await hashText(password, user.salt)) !== user.password_hash) {
       return c.redirect('/?error=Wrong+username+or+password');
+    }
+    if (user.is_banned) {
+      return c.redirect('/?error=This+account+has+been+banned');
     }
     userId = user.id;
   }
 
+  // Create 10-year persistent session
   const rawToken = crypto.randomUUID() + crypto.randomUUID();
-  await c.env.DB.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
-    .bind(await hashText(rawToken), userId, Date.now() + 30 * 24 * 60 * 60 * 1000).run();
+  const tenYearsSec = 10 * 365 * 24 * 60 * 60;
 
-  setCookie(c, 'auth_token', rawToken, { httpOnly: true, sameSite: 'Lax', path: '/', maxAge: 2592000 });
-  return c.redirect('/chat.html');
+  await c.env.DB.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
+    .bind(await hashText(rawToken), userId, Date.now() + tenYearsSec * 1000).run();
+
+  setCookie(c, 'auth_token', rawToken, {
+    httpOnly: true,
+    sameSite: 'Lax',
+    path: '/',
+    maxAge: tenYearsSec,
+  });
+  return c.redirect('/chat.html?save_token=' + rawToken);
 });
 
 // Log Out
