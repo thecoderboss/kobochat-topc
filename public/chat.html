@@ -43,7 +43,9 @@
         <button class="hide-in-popup" type="button" onclick="toggleTheme()" id="theme-btn">Night Mode</button>
         <button type="button" onclick="openModal('settings-modal')">Settings</button>
         <button type="button" id="admin-btn" onclick="openAdminModal()" style="display: none;">Admin</button>
-        <form method="POST" action="/api/logout" style="display: inline; margin: 0;"><button class="hide-in-popup" type="submit">Log Out</button></form>
+        <form method="POST" action="/api/logout" onsubmit="localStorage.removeItem('forever_token')" style="display: inline; margin: 0;">
+          <button type="submit">Log Out</button>
+        </form>
       </div>
     </div>
   </div>
