@@ -20,6 +20,13 @@
     .list-item.active { background: var(--my-bubble); font-weight: bold; }
     .friend-chip { display: inline-block; margin: 4px 4px 0 0; padding: 5px 10px; font-size: 14px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); cursor: pointer; }
   </style>
+  <style>
+    body.popup-mode .header { height: 48px; }
+    body.popup-mode .header button { padding: 4px 9px; font-size: 13px; }
+    body.popup-mode .chat-container { padding: 58px 10px 72px 10px; }
+    body.popup-mode .bubble { max-width: 88%; padding: 8px 12px; font-size: 16px; }
+    body.popup-mode .hide-in-popup { display: none !important; }
+  </style>
 </head>
 <body>
 
@@ -33,10 +40,10 @@
         <button type="button" id="members-btn" onclick="openMembersModal()" style="display: none;">Members</button>
         <button type="button" onclick="openModal('chats-modal')">Chats &amp; Friends</button>
         <button type="button" onclick="openModal('new-chat-modal')">+ Private</button>
-        <button type="button" onclick="toggleTheme()" id="theme-btn">Night Mode</button>
+        <button class="hide-in-popup" type="button" onclick="toggleTheme()" id="theme-btn">Night Mode</button>
         <button type="button" onclick="openModal('settings-modal')">Settings</button>
         <button type="button" id="admin-btn" onclick="openAdminModal()" style="display: none;">Admin</button>
-        <form method="POST" action="/api/logout" style="display: inline; margin: 0;"><button type="submit">Log Out</button></form>
+        <form method="POST" action="/api/logout" style="display: inline; margin: 0;"><button class="hide-in-popup" type="submit">Log Out</button></form>
       </div>
     </div>
   </div>
@@ -194,12 +201,15 @@
       localStorage.setItem('theme', isDark ? 'light' : 'dark');
       document.getElementById('theme-btn').textContent = isDark ? 'Night' : 'Day';
     }
-        // Load & Apply Saved Reader Settings (Bubble Color, Google Font & Text Size)
+    
+    var isPopup = window.location.search.indexOf('popup=1') !== -1;
+
     function applySettings() {
       var isDark = localStorage.getItem('theme') === 'dark';
       var color = localStorage.getItem('bubbleColor') || 'blue';
-      document.body.className = (isDark ? 'dark ' : '') + 'color-' + color;
+      document.body.className = (isDark ? 'dark ' : '') + 'color-' + color + (isPopup ? ' popup-mode' : '');
       document.getElementById('theme-btn').textContent = isDark ? 'Day' : 'Night';
+
 
       var font = localStorage.getItem('readerFont') || 'inherit';
       document.body.style.fontFamily = font;
