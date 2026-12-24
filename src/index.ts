@@ -226,7 +226,7 @@ app.post('/api/friends/accept', async (c) => {
   return c.redirect('/chat.html');
 });
 
-// Messages: Load & Send
+// Messages: Load (including reply quotes)
 app.get('/api/messages', async (c) => {
   const user = c.get('user');
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
@@ -237,25 +237,32 @@ app.get('/api/messages', async (c) => {
     if (!member) return c.json({ error: 'Forbidden' }, 403);
   }
   const { results } = await c.env.DB.prepare(
-    'SELECT id, username, body, created_at FROM messages WHERE room_id = ? ORDER BY created_at DESC LIMIT 35'
+    `SELECT id, username, body, created_at, reply_to_user, reply_to_body
+     FROM messages WHERE room_id = ? ORDER BY created_at DESC LIMIT 35`
   ).bind(roomId).all();
   return c.json((results || []).reverse());
 });
 
+// Messages: Send (with optional reply quote)
 app.post('/api/send', async (c) => {
   const user = c.get('user');
   if (!user) return c.redirect('/');
   const form = await c.req.parseBody();
   const roomId = String(form.room_id || 'general');
   const body = String(form.body || '').trim();
+  const replyUser = String(form.reply_to_user || '').trim() || null;
+  const replyBody = String(form.reply_to_body || '').trim().slice(0, 120) || null;
+
   if (roomId !== 'general') {
     const member = await c.env.DB.prepare('SELECT 1 FROM room_members WHERE room_id = ? AND user_id = ?')
       .bind(roomId, user.id).first();
     if (!member) return c.text('Access denied', 403);
   }
   if (body) {
-    await c.env.DB.prepare('INSERT INTO messages (id, room_id, username, body, created_at) VALUES (?, ?, ?, ?, ?)')
-      .bind(crypto.randomUUID(), roomId, user.username, body.slice(0, 500), Date.now()).run();
+    await c.env.DB.prepare(
+      `INSERT INTO messages (id, room_id, username, body, created_at, reply_to_user, reply_to_body)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).bind(crypto.randomUUID(), roomId, user.username, body.slice(0, 500), Date.now(), replyUser, replyBody).run();
   }
   return c.redirect('/chat.html?room=' + encodeURIComponent(roomId));
 });
