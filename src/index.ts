@@ -37,12 +37,30 @@ app.get('/api/me', (c) => {
   return c.json({ user: c.get('user') });
 });
 
-// Sign In / Sign Up (With Forever Auto Sign-In)
+// Kobo-Proof Sign In / Sign Up
 app.post('/api/login', async (c) => {
-  const form = await c.req.parseBody();
-  const username = String(form.username || '').trim();
-  const password = String(form.password || '');
-  const mode = String(form.mode);
+  let username = '';
+  let password = '';
+  let mode = 'signin';
+
+  try {
+    const form = await c.req.parseBody();
+    username = String(form.username || '').trim();
+    password = String(form.password || '');
+    mode = String(form.mode || 'signin');
+  } catch (e) {
+    // Fallback if Kobo sends raw URL-encoded text without standard headers
+    const raw = await c.req.text();
+    const params = new URLSearchParams(raw);
+    username = String(params.get('username') || '').trim();
+    password = String(params.get('password') || '');
+    mode = String(params.get('mode') || 'signin');
+  }
+
+  if (!username || !password) {
+    return c.redirect('/?error=Please+enter+username+and+password');
+  }
+
   let userId = '';
 
   if (mode === 'signup') {
@@ -55,7 +73,7 @@ app.post('/api/login', async (c) => {
       .bind(userId, username, await hashText(password, salt), salt).run();
   } else {
     const user = await c.env.DB.prepare('SELECT * FROM users WHERE username = ?')
-      .bind(username).first<{ id: string; password_hash: string; salt: string; is_banned: number }>();
+      .bind(username).first<{ id: string; password_hash: string; salt: string; is_banned?: number }>();
 
     if (!user || (await hashText(password, user.salt)) !== user.password_hash) {
       return c.redirect('/?error=Wrong+username+or+password');
@@ -66,19 +84,21 @@ app.post('/api/login', async (c) => {
     userId = user.id;
   }
 
-  // Create 10-year persistent session
   const rawToken = crypto.randomUUID() + crypto.randomUUID();
-  const tenYearsSec = 10 * 365 * 24 * 60 * 60;
+  const tenYearsMs = 10 * 365 * 24 * 60 * 60 * 1000;
 
   await c.env.DB.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
-    .bind(await hashText(rawToken), userId, Date.now() + tenYearsSec * 1000).run();
+    .bind(await hashText(rawToken), userId, Date.now() + tenYearsMs).run();
 
+  // Safe 1-year cookie Max-Age for 32-bit Kobo browsers (localStorage handles the rest!)
   setCookie(c, 'auth_token', rawToken, {
     httpOnly: true,
     sameSite: 'Lax',
     path: '/',
-    maxAge: tenYearsSec,
+    maxAge: 31536000,
   });
+
+  // NOTE TO SELF: Change '/chat.html' to '/feed.html' on E-Inkstagram!
   return c.redirect('/chat.html?save_token=' + rawToken);
 });
 
