@@ -37,8 +37,14 @@
 
   <div class="footer">
     <div class="footer-inner">
+      <div id="reply-banner" class="reply-banner">
+        <span id="reply-banner-text"></span>
+        <button type="button" onclick="cancelReply()" style="float: right; padding: 2px 8px; font-size: 12px;">Cancel</button>
+      </div>
       <form method="POST" action="/api/send" style="margin: 0;">
         <input type="hidden" name="room_id" id="room-id-input" value="general" />
+        <input type="hidden" name="reply_to_user" id="reply-user-input" value="" />
+        <input type="hidden" name="reply_to_body" id="reply-body-input" value="" />
         <table class="compose-table">
           <tr>
             <td style="width: 80%; padding-right: 8px;"><input type="text" name="body" id="msg-input" placeholder="Write a message..." required maxlength="500" autocomplete="off" /></td>
@@ -344,6 +350,25 @@
       xhr.send();
     }
 
+    var messageCache = {};
+
+    function startReply(id) {
+      var m = messageCache[id];
+      if (!m) return;
+      document.getElementById('reply-user-input').value = m.username;
+      document.getElementById('reply-body-input').value = m.body.slice(0, 120);
+      document.getElementById('reply-banner-text').textContent = 'Replying to ' + m.username + ': "' + m.body.slice(0, 45) + (m.body.length > 45 ? '...' : '') + '"';
+      document.getElementById('reply-banner').style.display = 'block';
+      document.getElementById('msg-input').focus();
+    }
+
+    function cancelReply() {
+      document.getElementById('reply-user-input').value = '';
+      document.getElementById('reply-body-input').value = '';
+      document.getElementById('reply-banner').style.display = 'none';
+    }
+
+
     function loadMessages(forceScroll) {
       var xhr = new XMLHttpRequest();
       xhr.open('GET', '/api/messages?room=' + encodeURIComponent(currentRoom), true);
@@ -360,10 +385,21 @@
           var html = '';
           for (var i = 0; i < list.length; i++) {
             var m = list[i], isMine = m.username === currentUser;
+            messageCache[m.id] = m;
+            var quoteHtml = m.reply_to_user
+              ? '<div class="reply-quote"><strong>' + escapeHtml(m.reply_to_user) + ':</strong> ' + escapeHtml(m.reply_to_body || '') + '</div>'
+              : '';
+            var delBtn = isAdmin
+              ? ' <form method="POST" action="/api/admin/delete-msg" style="display:inline; margin:0;"><input type="hidden" name="msg_id" value="' + m.id + '"><input type="hidden" name="room_id" value="' + escapeHtml(currentRoom) + '"><button type="submit" style="padding:2px 8px; font-size:12px;">Delete</button></form>'
+              : '';
             html += '<div class="msg-row' + (isMine ? ' mine' : '') + '"><div class="bubble">' +
-              '<div class="msg-meta">' + escapeHtml(m.username) + (isMine ? ' (you)' : '') + ' &middot; ' + formatTime(m.created_at) + (isAdmin ? ' <form method="POST" action="/api/admin/delete-msg" style="display:inline; margin:0;"><input type="hidden" name="msg_id" value="' + m.id + '"><input type="hidden" name="room_id" value="' + escapeHtml(currentRoom) + '"><button type="submit" style="padding:2px 8px; font-size:12px;">Delete</button></form>' : '') + '</div>' +
+              '<div class="msg-meta">' + escapeHtml(m.username) + (isMine ? ' (you)' : '') + ' &middot; ' + formatTime(m.created_at) +
+              ' <button type="button" onclick="startReply(\'' + m.id + '\')" style="padding:2px 8px; font-size:12px; margin-left:4px;">Reply</button>' +
+              delBtn + '</div>' +
+              quoteHtml +
               '<div>' + escapeHtml(m.body) + '</div></div></div>';
           }
+
           box.innerHTML = html;
           window.scrollTo(0, document.body.scrollHeight);
         }
