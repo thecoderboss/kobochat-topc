@@ -34,18 +34,42 @@
   </div>
 
   <script>
-    // Auto sign-in check: if already logged in, go straight to chat
-    var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/api/me', true);
-    xhr.onreadystatechange = function() {
-      if (xhr.readyState === 4 && xhr.status === 200) {
-        var data = JSON.parse(xhr.responseText);
-        if (data.user) window.location.replace('/chat.html');
-      }
-    };
-    xhr.send();
+    var nextPage = '/chat.html'; // Change to '/feed.html' on E-Inkstagram!
 
-    // Show error message if login failed
+    function checkAutoLogin() {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', '/api/me?t=' + Date.now(), true);
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+          var data = JSON.parse(xhr.responseText);
+          if (data.user) {
+            window.location.replace(nextPage);
+          } else {
+            tryRestoreFromStorage();
+          }
+        }
+      };
+      xhr.send();
+    }
+
+    function tryRestoreFromStorage() {
+      var saved = localStorage.getItem('forever_token');
+      if (!saved) return;
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/restore', true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+          var res = JSON.parse(xhr.responseText);
+          if (res.ok) window.location.replace(nextPage);
+          else localStorage.removeItem('forever_token');
+        }
+      };
+      xhr.send(JSON.stringify({ token: saved }));
+    }
+
+    checkAutoLogin();
+
     var params = window.location.search;
     if (params.indexOf('error=') !== -1) {
       var msg = decodeURIComponent(params.split('error=')[1].split('&')[0].replace(/\+/g, ' '));
